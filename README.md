@@ -8,7 +8,7 @@ Lightweight Windows click automation with pin recording, human-like delays, opti
 
 ### Download (recommended)
 
-1. Open **[Releases](../../releases)** and download `ProCliccare-Portable.exe`.
+1. Open the repository **Releases** tab on GitHub and download `ProCliccare-Portable.exe`.
 2. Place it in any folder (USB drive, Desktop, etc.).
 3. Run it. On first launch, settings are saved in a `data/` folder next to the exe.
 
