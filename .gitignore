@@ -1,0 +1,42 @@
+# Python
+__pycache__/
+*.py[cod]
+*.pyo
+*.pyd
+.Python
+.venv/
+venv/
+env/
+*.egg-info/
+.eggs/
+
+# PyInstaller / build output
+build/
+dist/
+
+# Local user data (portable config, logs, sessions)
+data/
+*.log
+debug-*.log
+
+# Legacy local copies (not published)
+Old versions/
+
+# Installer build artifacts (optional local script output)
+installer/
+
+# IDE / editor
+.vscode/
+.cursor/
+.idea/
+*.swp
+*.swo
+
+# OS
+Thumbs.db
+Desktop.ini
+.DS_Store
+
+# Secrets
+.env
+*.pem

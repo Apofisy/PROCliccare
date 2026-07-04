@@ -1,0 +1,1 @@
+"""Automation: clicking, recording, screenshots."""
