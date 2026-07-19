@@ -287,7 +287,7 @@ def generate_html_report(
         f"<style>{style}</style></head>"
         f"<body><h1>STEP RECORDING REPORT</h1>"
         f"<p>Session: {datetime.now().strftime('%Y/%m/%d %H:%M:%S')}</p>"
-        f"<p>Created by Apofisy</p>"
+        f"<p>Created by Apofisy with Cursor</p>"
         f"{steps_html}</body></html>"
     )
     with open(report_path, "w", encoding="utf-8") as f:

@@ -2,7 +2,7 @@
 
 Lightweight Windows click automation with pin recording, human-like delays, optional smooth cursor movement, multi-monitor screenshots, and HTML session reports.
 
-**Created by Apofisy**
+**Created by Apofisy with Cursor**
 
 ## Quick start
 

@@ -1,6 +1,6 @@
 """PRO CLICCARE v1.1 — entry point.
 
-Created by Apofisy.
+Created by Apofisy with Cursor.
 """
 
 from __future__ import annotations

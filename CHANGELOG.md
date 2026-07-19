@@ -4,6 +4,10 @@ All notable changes to PRO CLICCARE are documented here.
 
 ## [1.1] - 2026-07-19
 
+### Changed
+
+- Updated the project attribution to explicitly credit Cursor-assisted development.
+
 ### Fixed
 
 - Removed the built-in delay from custom button actions for immediate UI feedback.

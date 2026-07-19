@@ -112,7 +112,7 @@ def show_guide(
             "   Supported: any mix of CTRL / ALT / SHIFT / WIN plus one key\n"
             "   (A–Z, 0–9, F1–F12), or a single F-key alone. Windows does not\n"
             "   support multi-key chords (e.g. A then B) as one global hotkey.\n\n"
-            "Created by Apofisy\n"
+            "Created by Apofisy with Cursor\n"
         ),
     )
     txt.configure(state="disabled")
