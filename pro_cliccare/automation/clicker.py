@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import random
 import threading
-import time
 from dataclasses import dataclass, field
 from typing import Callable
 
@@ -91,27 +90,40 @@ class ClickerEngine:
         self._on_screenshot = on_screenshot
         self._schedule = schedule or (lambda fn: fn())
         self._thread: threading.Thread | None = None
+        self._stop_event: threading.Event | None = None
 
     def start(self, snapshot: ClickSnapshot) -> None:
         """Launch the click loop in a daemon thread using *snapshot*."""
+        stop_event = threading.Event()
+        self._stop_event = stop_event
         self._thread = threading.Thread(
-            target=self._click_loop, args=(snapshot,), daemon=True
+            target=self._click_loop, args=(snapshot, stop_event), daemon=True
         )
         self._thread.start()
 
-    def _click_loop(self, snap: ClickSnapshot) -> None:
+    def stop(self) -> None:
+        """Wake and stop the current automation worker."""
+        if self._stop_event is not None:
+            self._stop_event.set()
+
+    def _click_loop(
+        self, snap: ClickSnapshot, stop_event: threading.Event
+    ) -> None:
         rounds_done = 0
         step_index = 0
 
-        while self._is_running():
+        while self._is_running() and not stop_event.is_set():
             pins = list(snap.pins)
             if snap.random_order:
                 random.shuffle(pins)
 
             for p in pins:
-                if not self._is_running():
+                if not self._is_running() or stop_event.is_set():
                     break
-                time.sleep(random.uniform(snap.min_delay, snap.max_delay))
+                delay = random.uniform(snap.min_delay, snap.max_delay)
+                interrupted = stop_event.wait(delay)
+                if interrupted or not self._is_running():
+                    break
 
                 x, y = p["x"], p["y"]
                 if snap.jitter_enabled:
@@ -124,10 +136,13 @@ class ClickerEngine:
                 # pins that actually click (clicks >= 1). Move-only pins
                 # (clicks == 0) are intentionally not captured.
                 if snap.screenshot_enabled and clicks > 0 and self._on_screenshot:
-                    time.sleep(0.5)
+                    if stop_event.wait(0.5) or not self._is_running():
+                        break
                     step_index += 1
                     self._on_screenshot(step_index, snap.screenshot_monitors)
 
+                if stop_event.is_set() or not self._is_running():
+                    break
                 send_mouse_click(
                     x, y, p.get("button", "left"), clicks, smooth=snap.smooth_move
                 )

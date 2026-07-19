@@ -144,7 +144,7 @@ def bind_window_drag(
     Do NOT use SendMessageW/WM_NCLBUTTONDOWN here — that enters a modal Win32 loop
     which crashes Tkinter when combined with remove_borders().
     """
-    drag = {"active": False, "off_x": 0, "off_y": 0}
+    drag = {"active": False, "off_x": 0, "off_y": 0, "hwnd": None}
 
     def _start(e):
         if e.widget.winfo_class() == "Button":
@@ -154,6 +154,7 @@ def bind_window_drag(
         drag["active"] = True
         drag["off_x"] = e.x_root - win.winfo_x()
         drag["off_y"] = e.y_root - win.winfo_y()
+        drag["hwnd"] = _hwnd(win)
         if logger:
             logger.info(
                 "drag start at +%s+%s", win.winfo_x(), win.winfo_y()
@@ -166,9 +167,22 @@ def bind_window_drag(
     def _motion(e):
         if not drag["active"]:
             return
-        win.geometry(
-            f"+{e.x_root - drag['off_x']}+{e.y_root - drag['off_y']}"
-        )
+        requested_x = e.x_root - drag["off_x"]
+        requested_y = e.y_root - drag["off_y"]
+        if drag["hwnd"] and user32 is not None:
+            # Apply the move directly instead of queuing another Tk geometry
+            # request. Keep size, z-order, and activation unchanged.
+            user32.SetWindowPos(
+                drag["hwnd"],
+                0,
+                int(requested_x),
+                int(requested_y),
+                0,
+                0,
+                0x0015,  # SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE
+            )
+        else:
+            win.geometry(f"+{requested_x}+{requested_y}")
 
     def _end(_e=None):
         if not drag["active"]:

@@ -116,7 +116,7 @@ class ProButton(tk.Canvas):
             if 0 <= e.x <= self.width and 0 <= e.y <= self.height:
                 self.command()
 
-        self.after(100, _finish)
+        _finish()
 
     def _rounded_rect(self, x1, y1, x2, y2, r, **kw):
         pts = [

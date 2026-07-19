@@ -1,4 +1,4 @@
-# PRO CLICCARE v1.0
+# PRO CLICCARE v1.1
 
 Lightweight Windows click automation with pin recording, human-like delays, optional smooth cursor movement, multi-monitor screenshots, and HTML session reports.
 

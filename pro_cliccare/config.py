@@ -7,7 +7,7 @@ import os
 import sys
 from pathlib import Path
 
-APP_NAME = "PRO CLICCARE v1.0"
+APP_NAME = "PRO CLICCARE v1.1"
 # Logical sizes at 96 DPI (100% scaling); scaled at runtime for other DPIs.
 BASE_WIDTH = 260
 BASE_HEIGHT = 480

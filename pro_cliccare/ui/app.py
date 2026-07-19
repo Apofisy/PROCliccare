@@ -630,6 +630,7 @@ class ClickerUltra:
 
     def stop_clicking(self) -> None:
         """Signal the click loop to stop and restore the idle UI state."""
+        self.clicker.stop()
         self.running = False
         self.status_var.set("SYSTEM READY")
         self.action_btn.configure(text="START", color=self.colors["cyan_neon"])

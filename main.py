@@ -1,4 +1,4 @@
-"""PRO CLICCARE v1.0 — entry point.
+"""PRO CLICCARE v1.1 — entry point.
 
 Created by Apofisy.
 """
