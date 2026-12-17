@@ -29,7 +29,8 @@
 
 enum { WM_APP_DONE = WM_APP + 1, WM_APP_SNAP, WM_TRAY, WM_APP_FAILSAFE };
 enum { HK_STOP = 0x5151, HK_TRAY, HK_EXIT, HK_PAUSE };
-enum { T_STATUS = 1 };
+enum { T_STATUS = 1, T_MARQ = 2 };
+static int g_mq, g_mqOn;
 enum { PANEL_ENGINE, PANEL_NODES, PANEL_SYS };
 
 /* ------------------------------------------------------------------ theme */
@@ -183,9 +184,11 @@ static void set_edit_num(HWND h, double v, int isint) {
 
 static void set_status(const wchar_t *s, int flash) {
     wcsncpy(g_status, s, 63); g_status[63] = 0;
+    g_mq = -20;
     if (g_hwnd) {
         InvalidateRect(g_hwnd, NULL, FALSE);
         if (flash) SetTimer(g_hwnd, T_STATUS, 2000, NULL);
+        SetTimer(g_hwnd, T_MARQ, 60, NULL);
     }
 }
 
@@ -755,9 +758,9 @@ static void quit_app(void) {
 static void draw_button(HDC dc, int id, RECT r, const wchar_t *label, COLORREF color, HFONT font) {
     int hot = (g_hover == id), act = (g_press == id && hot);
     COLORREF fill = act ? color : TH.bgGlass, tc = act ? TH.bgDeep : color;
-    if (hot && !act) fill = TH.bgDeep;
-    rrect(dc, r, 5, fill, color, hot ? 2 : 2);
-    if (hot && !act) { RECT g = r; InflateRect(&g, SC(1), SC(1)); rrect(dc, g, 6, (COLORREF)-1, color, 1); }
+    if (hot && !act) fill = RGB((GetRValue(TH.bgDeep) * 3 + GetRValue(color) * 2) / 5, (GetGValue(TH.bgDeep) * 3 + GetGValue(color) * 2) / 5, (GetBValue(TH.bgDeep) * 3 + GetBValue(color) * 2) / 5);
+    rrect(dc, r, 5, fill, color, 2);
+    if (hot && !act) { RECT g = r; InflateRect(&g, SC(1), SC(1)); rrect(dc, g, 6, (COLORREF)-1, color, 1); InflateRect(&g, SC(1), SC(1)); rrect(dc, g, 7, (COLORREF)-1, color, 1); }
     if (act) OffsetRect(&r, SC(1), SC(1));
     text_in(dc, label, r, font, tc, DT_CENTER | DT_VCENTER);
     reg(id, r);
@@ -790,7 +793,7 @@ static int slider_w(void) { return SC(104); }
 
 static void paint_main(HDC dc, int cw, int ch) {
     RECT cr = { 0, 0, cw, ch }, r; int i;
-    static const int RY[8] = { 140, 167, 194, 221, 248, 275, 302, 329 };
+    static const int RY[8] = { 138, 164, 190, 216, 242, 268, 294, 320 };
     static const wchar_t *AREAS[3] = { L"SCREEN", L"MONITOR", L"WINDOW" };
     g_nitems = 0;
     fillr(dc, cr, TH.bgDeep);
@@ -815,7 +818,22 @@ static void paint_main(HDC dc, int cw, int ch) {
 
     /* header */
     r = SR(15, 34, 130, 12); text_in(dc, L"IDENTITY STATUS", r, fSeg7, TH.muted, DT_LEFT | DT_VCENTER);
-    r = SR(15, 46, 105, 20); text_in(dc, g_status, r, fCon10, TH.cyan, DT_LEFT | DT_VCENTER);
+    r = SR(15, 46, g_running ? 105 : 150, 20);
+    {   /* long status text scrolls like a ticker instead of being cut off */
+        SIZE sz; HGDIOBJ o = SelectObject(dc, fCon10); int gap = SC(30), w = r.right - r.left;
+        GetTextExtentPoint32W(dc, g_status, (int)wcslen(g_status), &sz); SelectObject(dc, o);
+        if (sz.cx <= w) { g_mqOn = 0; text_in(dc, g_status, r, fCon10, TH.cyan, DT_LEFT | DT_VCENTER); }
+        else {
+            int sv = SaveDC(dc), off = g_mq < 0 ? 0 : g_mq % (sz.cx + gap); RECT a = r, b = r;
+            g_mqOn = 1;
+            IntersectClipRect(dc, r.left, r.top, r.right, r.bottom);
+            a.left = r.left - off; a.right = a.left + sz.cx + SC(4);
+            b.left = a.left + sz.cx + gap; b.right = b.left + sz.cx + SC(4);
+            text_in(dc, g_status, a, fCon10, TH.cyan, DT_LEFT | DT_VCENTER | DT_NOCLIP);
+            text_in(dc, g_status, b, fCon10, TH.cyan, DT_LEFT | DT_VCENTER | DT_NOCLIP);
+            RestoreDC(dc, sv);
+        }
+    }
     if (g_running) { r = SR(122, 36, 50, 30); draw_button(dc, ID_PAUSE, r, g_paused ? L"RESUME" : L"PAUSE", TH.orange, fSeg7); }
     r = SR(175, 36, 70, 30);
     draw_button(dc, ID_START, r, g_running ? L"STOP" : L"START", g_running ? TH.danger : TH.cyan, fSeg8);
@@ -827,15 +845,15 @@ static void paint_main(HDC dc, int cw, int ch) {
     fillr(dc, r, TH.bgGlass); framer(dc, r, TH.border, 1);
     r = SR(20, 80, 100, 22); text_in(dc, L"ENGINE", r, fSeg8, g_panel == PANEL_ENGINE ? TH.cyan : TH.muted, DT_CENTER | DT_VCENTER); reg(ID_TAB_ENGINE, r);
     r = SR(140, 80, 100, 22); text_in(dc, L"NODES", r, fSeg8, g_panel == PANEL_NODES ? TH.cyan : TH.muted, DT_CENTER | DT_VCENTER); reg(ID_TAB_NODES, r);
-    r = SR(20, 384, 110, 28); draw_button(dc, ID_GEAR, r, L"\x2699  SETTINGS", g_panel == PANEL_SYS ? TH.cyan : TH.danger, fSeg8);
-    r = SR(138, 384, 100, 28); draw_button(dc, ID_LOG, r, L"TRACES", TH.orange, fSeg8);
+    r = SR(20, 384, 110, 28); draw_button(dc, ID_GEAR, r, L"\x2699  SETTINGS", g_panel == PANEL_SYS ? TH.orange : TH.cyan, fSeg8);
+    r = SR(138, 384, 100, 28); draw_button(dc, ID_LOG, r, L"TRACES", TH.cyan, fSeg8);
 
     edit_frame_all(dc);
 
     if (g_panel != PANEL_SYS) {                       /* saved setups */
         r = SR(20, 106, 22, 24); draw_button(dc, ID_PREV, r, L"\x25C0", TH.cyan, fSym8);
         r = SR(154, 106, 22, 24); draw_button(dc, ID_NEXT, r, L"\x25B6", TH.cyan, fSym8);
-        r = SR(180, 106, 24, 24); draw_button(dc, ID_PNEW, r, L"+", TH.orange, fSeg9);
+        r = SR(180, 106, 24, 24); draw_button(dc, ID_PNEW, r, L"+", TH.cyan, fSeg9);
         r = SR(208, 106, 24, 24);
         if (g_cfg.nprof > 1) draw_button(dc, ID_PDEL, r, L"\x2715", TH.danger, fSym8);
         else { rrect(dc, r, 5, TH.bgGlass, TH.muted, 1); text_in(dc, L"\x2715", r, fSym8, TH.muted, DT_CENTER | DT_VCENTER); }
@@ -852,8 +870,8 @@ static void paint_main(HDC dc, int cw, int ch) {
         draw_label(dc, L"SHOT AREA", 20, RY[6] + 3, 90);
         r = SR(140, RY[6], 98, 22); draw_button(dc, ID_SHOTAREA, r, AREAS[g_cfg.shotArea], g_cfg.screenshots ? TH.cyan : TH.muted, fSeg7);
         draw_label(dc, L"STEALTH CAPTURE", 20, RY[7] + 3, 130);  draw_toggle(dc, ID_T_STEALTH, 199, RY[7] + 2, g_cfg.stealth);
-        draw_label(dc, L"SAVE TO", 20, 358 + 3, 90);
-        r = SR(110, 358, 128, 22); draw_button(dc, ID_FOLDER, r, g_cfg.sessionDir[0] ? L"CHANGE FOLDER" : L"CHOOSE FOLDER", g_cfg.screenshots ? TH.cyan : TH.muted, fSeg7);
+        draw_label(dc, L"SAVE TO", 20, 348 + 3, 90);
+        r = SR(110, 348, 128, 22); draw_button(dc, ID_FOLDER, r, g_cfg.sessionDir[0] ? L"CHANGE FOLDER" : L"CHOOSE FOLDER", g_cfg.screenshots ? TH.cyan : TH.muted, fSeg7);
     } else if (g_panel == PANEL_NODES) {
         RECT list = SR(20, LIST_Y, 220, LIST_ROW * LIST_ROWS + 2);
         int rows = LIST_ROWS, vis;
@@ -873,9 +891,9 @@ static void paint_main(HDC dc, int cw, int ch) {
             r = SR(22, ry, 72, LIST_ROW); reg(ID_NSEL + idx, r);
             r = SR(96, ry + 2, 40, 16); draw_button(dc, ID_NBTN + idx, r, n->right ? L"RIGHT" : L"LEFT", TH.cyan, fSeg7);
             { wchar_t c[4]; swprintf(c, 4, L"%d", n->clicks);
-              r = SR(140, ry + 2, 22, 16); draw_button(dc, ID_NCLK + idx, r, c, TH.orange, fSeg7); }
-            r = SR(166, ry + 2, 16, 16); draw_button(dc, ID_NUP + idx, r, L"\x25B2", TH.muted, fSym8);
-            r = SR(184, ry + 2, 16, 16); draw_button(dc, ID_NDN + idx, r, L"\x25BC", TH.muted, fSym8);
+              r = SR(140, ry + 2, 22, 16); draw_button(dc, ID_NCLK + idx, r, c, TH.cyan, fSeg7); }
+            r = SR(166, ry + 2, 16, 16); draw_button(dc, ID_NUP + idx, r, L"\x25B2", TH.cyan, fSym8);
+            r = SR(184, ry + 2, 16, 16); draw_button(dc, ID_NDN + idx, r, L"\x25BC", TH.cyan, fSym8);
             r = SR(204, ry + 2, 20, 16); draw_button(dc, ID_NDEL + idx, r, L"\x2715", TH.danger, fSym8);
         }
         if (g_cfg.nodeCount > rows) {                       /* scrollbar: drag it, or use the wheel */
@@ -913,7 +931,7 @@ static void paint_main(HDC dc, int cw, int ch) {
             { RECT hr = SR(118, 241, 112, 26); reg(ID_SLIDER, hr); }
         }
         r = SR(20, 270, 130, 16); text_in(dc, L"SYSTEM HOTKEYS", r, fCon8, TH.cyan, DT_LEFT | DT_VCENTER);
-        r = SR(170, 268, 68, 20); draw_button(dc, ID_OPENLOG, r, L"OPEN LOG", TH.orange, fSeg7);
+        r = SR(170, 268, 68, 20); draw_button(dc, ID_OPENLOG, r, L"OPEN LOG", TH.cyan, fSeg7);
         for (i = 0; i < 4; i++) {
             int idx = ORD[i], y = 294 + 22 * i; wchar_t t[64]; int bound = (g_bind == idx), hot = g_hover == ID_HK0 + idx;
             if (bound) wcscpy(t, L"BINDING..."); else hk_text(&g_cfg.hk[idx], t, 64);
@@ -937,7 +955,7 @@ static void place_edit(int i, int x, int y, int w) {
 
 static void layout_edits(void) {
     int eng = !g_compact && g_panel == PANEL_ENGINE, nod = !g_compact && g_panel == PANEL_NODES, prof = eng || nod;
-    place_edit(E_MIN, 108, 140, 80); place_edit(E_MAX, 108, 167, 80); place_edit(E_ROUNDS, 108, 194, 80); place_edit(E_JIT, 108, 221, 50);
+    place_edit(E_MIN, 108, 138, 80); place_edit(E_MAX, 108, 164, 80); place_edit(E_ROUNDS, 108, 190, 80); place_edit(E_JIT, 108, 216, 50);
     place_edit(E_COUNT, 20, 138, 30); place_edit(E_PROF, 46, 107, 104);
     place_edit(E_X, 32, 348, 50); place_edit(E_Y, 102, 348, 50); place_edit(E_WAIT, 188, 348, 50);
     ShowWindow(g_ed[E_MIN], eng ? SW_SHOW : SW_HIDE); ShowWindow(g_ed[E_MAX], eng ? SW_SHOW : SW_HIDE);
@@ -1167,6 +1185,10 @@ static LRESULT CALLBACK main_proc(HWND h, UINT m, WPARAM w, LPARAM l) {
         else if (w == HK_EXIT) quit_app();
         return 0;
     case WM_TIMER:
+        if (w == T_MARQ) {
+            if (g_mqOn) { RECT sr = SR(15, 46, 160, 20); g_mq += 2; InvalidateRect(h, &sr, FALSE); }
+            return 0;
+        }
         if (w == T_STATUS) { KillTimer(h, T_STATUS); set_status(g_running ? L"SYSTEM RUNNING" : L"SYSTEM READY", 0); }
         else if (w == 99) { KillTimer(h, 99); open_viewer(); }
         return 0;
@@ -1572,8 +1594,8 @@ static LRESULT CALLBACK viewer_proc(HWND h, UINT m, WPARAM w, LPARAM l) {
         text_in(mem, L"\x2014", mb, fSym10, TH.cyan, DT_CENTER | DT_VCENTER);
         r = SR(5, 34, 200, rc.bottom * 96 / g_dpi - 39); fillr(mem, r, TH.bgGlass); framer(mem, r, TH.border, 1);
         r = SR(5, 38, 200, 24); text_in(mem, L"SESSIONS", r, fCon10, TH.orange, DT_CENTER | DT_VCENTER);
-        { int ok = vReport[0] != 0; rrect(mem, rb, 5, TH.bgGlass, ok ? TH.orange : TH.muted, 2);
-          text_in(mem, L"OPEN HTML REPORT", rb, fSeg8, ok ? TH.orange : TH.muted, DT_CENTER | DT_VCENTER);
+        { int ok = vReport[0] != 0; rrect(mem, rb, 5, TH.bgGlass, ok ? TH.cyan : TH.muted, 2);
+          text_in(mem, L"OPEN HTML REPORT", rb, fSeg8, ok ? TH.cyan : TH.muted, DT_CENTER | DT_VCENTER);
           ok = vNSess > 0; rrect(mem, db, 5, TH.bgGlass, ok ? TH.danger : TH.muted, 2);
           text_in(mem, L"DELETE", db, fSeg8, ok ? TH.danger : TH.muted, DT_CENTER | DT_VCENTER); }
         BitBlt(dc, 0, 0, rc.right, rc.bottom, mem, 0, 0, SRCCOPY);
