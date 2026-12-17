@@ -52,7 +52,10 @@ static wchar_t g_status[64] = L"SYSTEM READY";
 static volatile LONG g_running;
 static int g_trayActive;
 static int g_bind = -1;                  /* hotkey being re-bound, -1 none */
-static int g_nodeScroll;
+static int g_nodeScroll, g_listDrag;
+#define LIST_Y 170
+#define LIST_ROW 20
+#define LIST_ROWS 7
 static HFONT fSeg8, fSeg7, fSeg9, fCon8, fCon10, fCon7, fCon20, fSym10, fSym8, fEdit;
 enum { E_MIN, E_MAX, E_ROUNDS, E_JIT, E_COUNT, E_PROF, E_X, E_Y, E_WAIT, E_N };
 static HWND g_ed[E_N];
@@ -80,7 +83,7 @@ enum {
     ID_T_STARTWIN, ID_T_TOP, ID_T_THEME, ID_T_CORNER, ID_T_PORTABLE, ID_SLIDER, ID_OPENLOG,
     ID_RECORD, ID_ADD, ID_CLEAR, ID_PICK, ID_PREV, ID_NEXT, ID_PNEW, ID_PDEL,
     ID_HK0, ID_HK1, ID_HK2, ID_HK3,
-    ID_NBTN = 1000, ID_NCLK = 2000, ID_NDEL = 3000, ID_NSEL = 4000, ID_NUP = 5000, ID_NDN = 6000
+    ID_NSCROLL, ID_NBTN = 1000, ID_NCLK = 2000, ID_NDEL = 3000, ID_NSEL = 4000, ID_NUP = 5000, ID_NDN = 6000
 };
 typedef struct { RECT r; int id; } Item;
 static Item g_items[400];
@@ -655,6 +658,8 @@ static LRESULT CALLBACK label_proc(HWND h, UINT m, WPARAM w, LPARAM l) {
 }
 
 static void rec_finish(int cancel) {
+    if (!cancel && g_recBase > 0 && g_pick < 0) g_nodeScroll = 99999;   /* show the nodes just added */
+    g_recBase = 0;
     if (cancel) { memcpy(g_cfg.nodes, g_oldNodes, sizeof(Node) * (size_t)g_oldCount); g_cfg.nodeCount = g_oldCount; }
     if (g_overlay) { KillTimer(g_overlay, 1); DestroyWindow(g_overlay); g_overlay = NULL; }
     if (g_recLabel) { DestroyWindow(g_recLabel); g_recLabel = NULL; }
@@ -850,8 +855,8 @@ static void paint_main(HDC dc, int cw, int ch) {
         draw_label(dc, L"SAVE TO", 20, 358 + 3, 90);
         r = SR(110, 358, 128, 22); draw_button(dc, ID_FOLDER, r, g_cfg.sessionDir[0] ? L"CHANGE FOLDER" : L"CHOOSE FOLDER", g_cfg.screenshots ? TH.cyan : TH.muted, fSeg7);
     } else if (g_panel == PANEL_NODES) {
-        RECT list = SR(20, 170, 220, 114);
-        int rows = 5, vis;
+        RECT list = SR(20, LIST_Y, 220, LIST_ROW * LIST_ROWS + 2);
+        int rows = LIST_ROWS, vis;
         r = SR(54, 136, 66, 28);  draw_button(dc, ID_RECORD, r, L"RECORD", TH.orange, fSeg8);
         r = SR(124, 136, 44, 28); draw_button(dc, ID_ADD, r, L"ADD", TH.cyan, fSeg8);
         r = SR(172, 136, 66, 28); draw_button(dc, ID_CLEAR, r, L"CLEAR", TH.danger, fSeg8);
@@ -860,32 +865,36 @@ static void paint_main(HDC dc, int cw, int ch) {
         if (g_nodeScroll < 0) g_nodeScroll = 0;
         vis = g_cfg.nodeCount - g_nodeScroll; if (vis > rows) vis = rows;
         for (i = 0; i < vis; i++) {
-            int idx = g_nodeScroll + i, ry = 172 + 22 * i; wchar_t t[48]; Node *n = &g_cfg.nodes[idx];
-            if (idx == g_sel) { RECT sr = SR(22, ry, 214, 22); fillr(dc, sr, TH.bgGlass); framer(dc, sr, TH.cyan, 1); }
+            int idx = g_nodeScroll + i, ry = LIST_Y + 1 + LIST_ROW * i; wchar_t t[48]; Node *n = &g_cfg.nodes[idx];
+            int sbw = g_cfg.nodeCount > rows ? 0 : 10;
+            if (idx == g_sel) { RECT sr = SR(22, ry, 204 + sbw, LIST_ROW); fillr(dc, sr, TH.bgGlass); framer(dc, sr, TH.cyan, 1); }
             swprintf(t, 48, L"%d  %d,%d%ls", idx + 1, n->x, n->y, n->delay > 0 ? L"+" : L"");
-            r = SR(26, ry, 68, 22); text_in(dc, t, r, fCon7, TH.text, DT_LEFT | DT_VCENTER);
-            r = SR(22, ry, 72, 22); reg(ID_NSEL + idx, r);
-            r = SR(96, ry + 2, 40, 18); draw_button(dc, ID_NBTN + idx, r, n->right ? L"RIGHT" : L"LEFT", TH.cyan, fSeg7);
+            r = SR(26, ry, 68, LIST_ROW); text_in(dc, t, r, fCon7, TH.text, DT_LEFT | DT_VCENTER);
+            r = SR(22, ry, 72, LIST_ROW); reg(ID_NSEL + idx, r);
+            r = SR(96, ry + 2, 40, 16); draw_button(dc, ID_NBTN + idx, r, n->right ? L"RIGHT" : L"LEFT", TH.cyan, fSeg7);
             { wchar_t c[4]; swprintf(c, 4, L"%d", n->clicks);
-              r = SR(140, ry + 2, 22, 18); draw_button(dc, ID_NCLK + idx, r, c, TH.orange, fSeg7); }
-            r = SR(166, ry + 2, 16, 18); draw_button(dc, ID_NUP + idx, r, L"\x25B2", TH.muted, fSym8);
-            r = SR(184, ry + 2, 16, 18); draw_button(dc, ID_NDN + idx, r, L"\x25BC", TH.muted, fSym8);
-            r = SR(208, ry + 2, 22, 18); draw_button(dc, ID_NDEL + idx, r, L"\x2715", TH.danger, fSym8);
+              r = SR(140, ry + 2, 22, 16); draw_button(dc, ID_NCLK + idx, r, c, TH.orange, fSeg7); }
+            r = SR(166, ry + 2, 16, 16); draw_button(dc, ID_NUP + idx, r, L"\x25B2", TH.muted, fSym8);
+            r = SR(184, ry + 2, 16, 16); draw_button(dc, ID_NDN + idx, r, L"\x25BC", TH.muted, fSym8);
+            r = SR(204, ry + 2, 20, 16); draw_button(dc, ID_NDEL + idx, r, L"\x2715", TH.danger, fSym8);
         }
-        if (g_cfg.nodeCount > rows) {                       /* slim scroll indicator */
-            int th = list.bottom - list.top - SC(4), bh = th * rows / g_cfg.nodeCount, by = list.top + SC(2) + (th - bh) * g_nodeScroll / (g_cfg.nodeCount - rows);
-            RECT sb; sb.left = list.right - SC(4); sb.right = list.right - SC(2); sb.top = by; sb.bottom = by + bh;
-            fillr(dc, sb, TH.cyan);
+        if (g_cfg.nodeCount > rows) {                       /* scrollbar: drag it, or use the wheel */
+            int th = SC(LIST_ROW * LIST_ROWS - 2), bh = th * rows / g_cfg.nodeCount, by;
+            RECT tr, sb;
+            if (bh < SC(20)) bh = SC(20);
+            by = list.top + SC(2) + (th - bh) * g_nodeScroll / (g_cfg.nodeCount - rows);
+            tr = SR(229, LIST_Y + 2, 8, LIST_ROW * LIST_ROWS - 2); fillr(dc, tr, TH.bgGlass); framer(dc, tr, TH.border, 1);
+            sb.left = tr.left + SC(1); sb.right = tr.right - SC(1); sb.top = by; sb.bottom = by + bh;
+            fillr(dc, sb, g_listDrag || g_hover == ID_NSCROLL ? TH.orange : TH.cyan);
+            r = SR(226, LIST_Y, 14, LIST_ROW * LIST_ROWS + 2); reg(ID_NSCROLL, r);
         }
         if (g_sel >= 0 && g_sel < g_cfg.nodeCount) {
             wchar_t t[40]; swprintf(t, 40, L"NODE %d", g_sel + 1);
-            r = SR(20, 290, 100, 22); text_in(dc, t, r, fSeg8, TH.cyan, DT_LEFT | DT_VCENTER);
-            r = SR(178, 288, 60, 22); draw_button(dc, ID_PICK, r, L"PICK", TH.orange, fSeg7);
-            draw_label(dc, L"X", 20, 319, 12);  draw_label(dc, L"Y", 100, 319, 12);
-            draw_label(dc, L"WAIT", 20, 345, 36);
-            r = SR(120, 342, 118, 22); text_in(dc, L"extra seconds before", r, fCon7, TH.muted, DT_LEFT | DT_VCENTER);
+            r = SR(20, 319, 100, 22); text_in(dc, t, r, fSeg8, TH.cyan, DT_LEFT | DT_VCENTER);
+            r = SR(150, 318, 88, 22); draw_button(dc, ID_PICK, r, L"PICK SPOT", TH.orange, fSeg7);
+            draw_label(dc, L"X", 20, 351, 10); draw_label(dc, L"Y", 90, 351, 10); draw_label(dc, L"WAIT", 158, 351, 30);
         } else {
-            r = SR(20, 296, 220, 60); text_in(dc, L"click a node to edit it", r, fSeg8, TH.muted, DT_CENTER | DT_VCENTER);
+            r = SR(20, 330, 220, 30); text_in(dc, L"click a node to edit it", r, fSeg8, TH.muted, DT_CENTER | DT_VCENTER);
         }
     } else {
         static const int ORD[4] = { 0, 3, 1, 2 };
@@ -930,7 +939,7 @@ static void layout_edits(void) {
     int eng = !g_compact && g_panel == PANEL_ENGINE, nod = !g_compact && g_panel == PANEL_NODES, prof = eng || nod;
     place_edit(E_MIN, 108, 140, 80); place_edit(E_MAX, 108, 167, 80); place_edit(E_ROUNDS, 108, 194, 80); place_edit(E_JIT, 108, 221, 50);
     place_edit(E_COUNT, 20, 138, 30); place_edit(E_PROF, 46, 107, 104);
-    place_edit(E_X, 34, 316, 56); place_edit(E_Y, 114, 316, 56); place_edit(E_WAIT, 58, 342, 56);
+    place_edit(E_X, 32, 348, 50); place_edit(E_Y, 102, 348, 50); place_edit(E_WAIT, 188, 348, 50);
     ShowWindow(g_ed[E_MIN], eng ? SW_SHOW : SW_HIDE); ShowWindow(g_ed[E_MAX], eng ? SW_SHOW : SW_HIDE);
     ShowWindow(g_ed[E_ROUNDS], eng ? SW_SHOW : SW_HIDE); ShowWindow(g_ed[E_JIT], eng ? SW_SHOW : SW_HIDE);
     ShowWindow(g_ed[E_COUNT], nod ? SW_SHOW : SW_HIDE); ShowWindow(g_ed[E_PROF], prof ? SW_SHOW : SW_HIDE);
@@ -958,6 +967,15 @@ static void rebuild_brushes(void) {
 }
 
 static void guide_open(void);
+
+static void list_scroll_set(int y) {
+    int n = g_cfg.nodeCount - LIST_ROWS, th = SC(LIST_ROW * LIST_ROWS - 2);
+    if (n <= 0) return;
+    g_nodeScroll = (int)((double)(y - SC(LIST_Y) - th / 14) * n / (th - th / 7) + 0.5);
+    if (g_nodeScroll < 0) g_nodeScroll = 0;
+    if (g_nodeScroll > n) g_nodeScroll = n;
+    InvalidateRect(g_hwnd, NULL, FALSE);
+}
 
 static void do_action(int id) {
     int i;
@@ -1111,6 +1129,7 @@ static LRESULT CALLBACK main_proc(HWND h, UINT m, WPARAM w, LPARAM l) {
         int x = GET_X_LPARAM(l), y = GET_Y_LPARAM(l), id;
         TRACKMOUSEEVENT te; te.cbSize = sizeof te; te.dwFlags = TME_LEAVE; te.hwndTrack = h; TrackMouseEvent(&te);
         if (g_slideDrag) { slider_set(x); return 0; }
+        if (g_listDrag) { list_scroll_set(y); return 0; }
         id = hit(x, y);
         if (id != g_hover) { g_hover = id; InvalidateRect(h, NULL, FALSE); }
         return 0; }
@@ -1120,18 +1139,20 @@ static LRESULT CALLBACK main_proc(HWND h, UINT m, WPARAM w, LPARAM l) {
     case WM_LBUTTONDOWN: {
         int id = hit(GET_X_LPARAM(l), GET_Y_LPARAM(l));
         SetFocus(h);
+        if (id == ID_NSCROLL) { g_listDrag = 1; SetCapture(h); list_scroll_set(GET_Y_LPARAM(l)); InvalidateRect(h, NULL, FALSE); return 0; }
         if (id == ID_SLIDER) { g_slideDrag = 1; SetCapture(h); slider_set(GET_X_LPARAM(l)); return 0; }
         g_press = id; InvalidateRect(h, NULL, FALSE);
         return 0; }
     case WM_LBUTTONUP: {
         int id = hit(GET_X_LPARAM(l), GET_Y_LPARAM(l)), p = g_press;
         if (g_slideDrag) { g_slideDrag = 0; ReleaseCapture(); save_cfg(0); return 0; }
+        if (g_listDrag) { g_listDrag = 0; ReleaseCapture(); InvalidateRect(h, NULL, FALSE); return 0; }
         g_press = 0; InvalidateRect(h, NULL, FALSE);
         if (p && id == p) do_action(id);
         return 0; }
     case WM_MOUSEWHEEL:
         if (!g_compact && g_panel == PANEL_NODES) {
-            g_nodeScroll -= GET_WHEEL_DELTA_WPARAM(w) / 120 * 2;
+            g_nodeScroll -= GET_WHEEL_DELTA_WPARAM(w) / 120 * 3;
             InvalidateRect(h, NULL, FALSE);
         }
         return 0;
