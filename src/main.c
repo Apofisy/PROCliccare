@@ -729,22 +729,36 @@ static void start_recording(int mode, int pick) {
 }
 
 /* ------------------------------------------------------------------- tray */
+static UINT g_wmTaskbar;
+static void tray_add_icon(void) {
+    NOTIFYICONDATAW nid;
+    memset(&nid, 0, sizeof nid);
+    nid.cbSize = sizeof nid; nid.hWnd = g_hwnd; nid.uID = 1;
+    nid.uFlags = NIF_ICON | NIF_MESSAGE | NIF_TIP; nid.uCallbackMessage = WM_TRAY;
+    nid.hIcon = (HICON)LoadImageW(g_inst, MAKEINTRESOURCEW(1), IMAGE_ICON, GetSystemMetrics(SM_CXSMICON), GetSystemMetrics(SM_CYSMICON), 0);
+    wcscpy(nid.szTip, L"Pro Cliccare (right-click for Exit)");
+    Shell_NotifyIconW(NIM_ADD, &nid);
+}
 static void tray_toggle(void) {
     NOTIFYICONDATAW nid;
     memset(&nid, 0, sizeof nid);
     nid.cbSize = sizeof nid; nid.hWnd = g_hwnd; nid.uID = 1;
     if (IsWindowVisible(g_hwnd) && !g_trayActive) {
         ShowWindow(g_hwnd, SW_HIDE);
-        nid.uFlags = NIF_ICON | NIF_MESSAGE | NIF_TIP; nid.uCallbackMessage = WM_TRAY;
-        nid.hIcon = (HICON)LoadImageW(g_inst, MAKEINTRESOURCEW(1), IMAGE_ICON, GetSystemMetrics(SM_CXSMICON), GetSystemMetrics(SM_CYSMICON), 0);
-        wcscpy(nid.szTip, L"Pro Cliccare");
-        Shell_NotifyIconW(NIM_ADD, &nid);
+        tray_add_icon();
         g_trayActive = 1;
     } else {
         Shell_NotifyIconW(NIM_DELETE, &nid);
         g_trayActive = 0;
         ShowWindow(g_hwnd, SW_SHOW);
     }
+}
+
+/* The X button only hides the window; the program keeps running in the tray (as 1.2 did).
+   Real exit: tray menu > Exit, or the exit hotkey. */
+static void hide_to_tray(void) {
+    if (!g_trayActive) { tray_toggle(); log_write(L"window closed, running in the tray"); }
+    else ShowWindow(g_hwnd, SW_HIDE);
 }
 
 static void quit_app(void) {
@@ -1001,7 +1015,7 @@ static void list_scroll_set(int y) {
 static void do_action(int id) {
     int i;
     switch (id) {
-    case ID_CLOSE: quit_app(); return;
+    case ID_CLOSE: hide_to_tray(); return;
     case ID_MIN: ShowWindow(g_hwnd, SW_MINIMIZE); return;
     case ID_HELP: guide_open(); return;
     case ID_COLLAPSE: g_compact = !g_compact; resize_main(); return;
@@ -1221,11 +1235,12 @@ static LRESULT CALLBACK main_proc(HWND h, UINT m, WPARAM w, LPARAM l) {
         SetWindowPos(h, NULL, nr->left, nr->top, SC(WIN_W), SC(g_compact ? COMPACT_H : WIN_H), SWP_NOZORDER | SWP_NOACTIVATE);
         layout_edits();
         return 0; }
-    case WM_CLOSE: quit_app(); return 0;
+    case WM_CLOSE: hide_to_tray(); return 0;
     case WM_DESTROY:
         { int i; for (i = 0; i < NUM_HK; i++) UnregisterHotKey(h, HK_STOP + i); }
         PostQuitMessage(0); return 0;
     }
+    if (g_wmTaskbar && m == g_wmTaskbar && g_trayActive) tray_add_icon();   /* Explorer restarted: put the icon back */
     return DefWindowProcW(h, m, w, l);
 }
 
@@ -1249,6 +1264,8 @@ static LRESULT CALLBACK guide_proc(HWND h, UINT m, WPARAM w, LPARAM l) {
         L"   \x2022 Press ESC to cancel and restore previous nodes.\n\n"
         L"3. EXECUTE & STEALTH  (RUNNING)\n"
         L"   \x2022 Click 'START'. CTRL+ALT+Q stops, CTRL+ALT+P pauses.\n"
+        L"   \x2022 The \x2715 button hides the app in the tray; it keeps\n"
+        L"     running. Right-click the tray icon > Exit to quit.\n"
         L"   \x2022 Moving the mouse to a screen corner also stops.\n"
         L"   \x2022 'Stealth Capture' hides the app from screen capture.\n"
         L"   \x2022 Click \x25B2/\x25BC to shrink the window while running.\n\n"
@@ -1661,6 +1678,7 @@ static void reg_class(const wchar_t *name, WNDPROC p, HBRUSH bg, UINT style) {
 }
 
 int WINAPI wWinMain(HINSTANCE hi, HINSTANCE hp, LPWSTR cmd, int show) {
+    g_wmTaskbar = RegisterWindowMessageW(L"TaskbarCreated");
     MSG msg; int px, py; HDC sdc; UINT dpi;
     (void)hp; (void)cmd; (void)show;
     g_inst = hi;

@@ -26,7 +26,7 @@ Record the spots you click, then let Pro Cliccare repeat them with human-like ra
 | ⏸️ **Pause and stop** | `Ctrl+Alt+Q` stop, `Ctrl+Alt+P` pause/resume, moving the mouse into a screen corner stops too |
 | 📸 **Traces** | Optional screenshot of every clicking step (whole screen, one monitor or one window) with an HTML report and a built-in explorer |
 | 🫥 **Stealth capture** | Hide the window from screen capture and screen sharing |
-| 🪟 **Tray and hotkeys** | Hide to the tray, global hotkeys you can rebind |
+| 🪟 **Tray and hotkeys** | The close button hides it in the tray (right-click the tray icon > Exit to quit), global hotkeys you can rebind |
 | 🎨 **Looks** | Dark/light theme, transparency, always on top, compact mode, start with Windows |
 | 🧳 **Portable** | One switch keeps settings next to the exe instead of in `%APPDATA%` |
 
