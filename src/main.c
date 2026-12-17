@@ -58,7 +58,7 @@ static int g_nodeScroll, g_listDrag;
 #define LIST_Y 170
 #define LIST_ROW 20
 #define LIST_ROWS 7
-static HFONT fSeg8, fSeg7, fSeg9, fCon8, fCon10, fCon7, fCon20, fSym10, fSym8, fEdit;
+static HFONT fIcon, fSeg8, fSeg7, fSeg9, fCon8, fCon10, fCon7, fCon20, fSym10, fSym8, fEdit;
 enum { E_MIN, E_MAX, E_ROUNDS, E_JIT, E_COUNT, E_PROF, E_X, E_Y, E_WAIT, E_N };
 static HWND g_ed[E_N];
 static RECT g_box[E_N];
@@ -110,7 +110,7 @@ static HFONT mkfont(const wchar_t *face, int pt, int bold) {
                        OUT_DEFAULT_PRECIS, CLIP_DEFAULT_PRECIS, CLEARTYPE_QUALITY, DEFAULT_PITCH, face);
 }
 static void free_fonts(void) {
-    HFONT *f[] = { &fSeg8, &fSeg7, &fSeg9, &fCon8, &fCon10, &fCon7, &fCon20, &fSym10, &fSym8, &fEdit };
+    HFONT *f[] = { &fIcon, &fSeg8, &fSeg7, &fSeg9, &fCon8, &fCon10, &fCon7, &fCon20, &fSym10, &fSym8, &fEdit };
     int i;
     for (i = 0; i < 10; i++) if (*f[i]) { DeleteObject(*f[i]); *f[i] = NULL; }
 }
@@ -119,7 +119,7 @@ static void make_fonts(void) {
     fSeg8 = mkfont(L"Segoe UI", 8, 1);  fSeg7 = mkfont(L"Segoe UI", 7, 1);  fSeg9 = mkfont(L"Segoe UI", 9, 0);
     fCon8 = mkfont(L"Consolas", 8, 1);  fCon10 = mkfont(L"Consolas", 10, 1); fCon7 = mkfont(L"Consolas", 7, 0);
     fCon20 = mkfont(L"Consolas", 20, 1);
-    fSym10 = mkfont(L"Segoe UI Symbol", 10, 1); fSym8 = mkfont(L"Segoe UI Symbol", 8, 1);
+    fIcon = mkfont(L"Segoe MDL2 Assets", 13, 0); fSym10 = mkfont(L"Segoe UI Symbol", 10, 1); fSym8 = mkfont(L"Segoe UI Symbol", 8, 1);
     fEdit = mkfont(L"Consolas", 9, 0);
 }
 
@@ -767,21 +767,6 @@ static void draw_button(HDC dc, int id, RECT r, const wchar_t *label, COLORREF c
     reg(id, r);
 }
 
-/* a small gear drawn with lines, so it looks the same on every PC (no font needed) */
-static void draw_cog(HDC dc, int cx, int cy, int R, COLORREF c) {
-    HPEN tooth = CreatePen(PS_SOLID | PS_ENDCAP_FLAT, SC(3), c), ring = CreatePen(PS_SOLID, SC(2), c);
-    HGDIOBJ op = SelectObject(dc, tooth), ob = SelectObject(dc, GetStockObject(NULL_BRUSH)); int i;
-    for (i = 0; i < 8; i++) {
-        double a = i * 3.14159265 / 4;
-        MoveToEx(dc, cx + (int)(cos(a) * R * 0.65), cy + (int)(sin(a) * R * 0.65), NULL);
-        LineTo(dc, cx + (int)(cos(a) * R * 1.1), cy + (int)(sin(a) * R * 1.1));
-    }
-    SelectObject(dc, ring);
-    Ellipse(dc, cx - (int)(R * 0.72), cy - (int)(R * 0.72), cx + (int)(R * 0.72) + 1, cy + (int)(R * 0.72) + 1);
-    Ellipse(dc, cx - (int)(R * 0.28), cy - (int)(R * 0.28), cx + (int)(R * 0.28) + 1, cy + (int)(R * 0.28) + 1);
-    SelectObject(dc, op); SelectObject(dc, ob); DeleteObject(tooth); DeleteObject(ring);
-}
-
 static void draw_toggle(HDC dc, int id, int x, int y, int on) {
     COLORREF c = on ? TH.cyan : TH.muted;
     RECT r = SR(x + 2, y + 2, 30, 14), k = SR(x + (on ? 18 : 4), y + 4, 12, 10), hitr = SR(x, y, 36, 18);
@@ -861,9 +846,9 @@ static void paint_main(HDC dc, int cw, int ch) {
     fillr(dc, r, TH.bgGlass); framer(dc, r, TH.border, 1);
     r = SR(20, 80, 100, 22); text_in(dc, L"ENGINE", r, fSeg8, g_panel == PANEL_ENGINE ? TH.cyan : TH.muted, DT_CENTER | DT_VCENTER); reg(ID_TAB_ENGINE, r);
     r = SR(140, 80, 100, 22); text_in(dc, L"NODES", r, fSeg8, g_panel == PANEL_NODES ? TH.cyan : TH.muted, DT_CENTER | DT_VCENTER); reg(ID_TAB_NODES, r);
-    r = SR(20, 384, 110, 28); { COLORREF gc = g_panel == PANEL_SYS ? TH.cyan : TH.orange; RECT gr = r;
+    r = SR(20, 384, 110, 28); { COLORREF gc = g_panel == PANEL_SYS ? TH.cyan : TH.danger; RECT gr = r;
       draw_button(dc, ID_GEAR, r, L"     SETTINGS", gc, fSeg8);
-      draw_cog(dc, gr.left + SC(20), (gr.top + gr.bottom) / 2, SC(8), gc); }
+      gr.right = gr.left + SC(32); text_in(dc, L"\xE713", gr, fIcon, gc, DT_CENTER | DT_VCENTER); }
     r = SR(138, 384, 100, 28); draw_button(dc, ID_LOG, r, L"TRACES", TH.cyan, fSeg8);
 
     edit_frame_all(dc);
