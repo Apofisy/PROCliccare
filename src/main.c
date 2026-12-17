@@ -6,6 +6,7 @@
 #include <windowsx.h>
 #include <shellapi.h>
 #include <shlwapi.h>
+#include <math.h>
 #include <commctrl.h>
 #include <dwmapi.h>
 #include <shlobj.h>
@@ -766,6 +767,21 @@ static void draw_button(HDC dc, int id, RECT r, const wchar_t *label, COLORREF c
     reg(id, r);
 }
 
+/* a small gear drawn with lines, so it looks the same on every PC (no font needed) */
+static void draw_cog(HDC dc, int cx, int cy, int R, COLORREF c) {
+    HPEN tooth = CreatePen(PS_SOLID | PS_ENDCAP_FLAT, SC(3), c), ring = CreatePen(PS_SOLID, SC(2), c);
+    HGDIOBJ op = SelectObject(dc, tooth), ob = SelectObject(dc, GetStockObject(NULL_BRUSH)); int i;
+    for (i = 0; i < 8; i++) {
+        double a = i * 3.14159265 / 4;
+        MoveToEx(dc, cx + (int)(cos(a) * R * 0.65), cy + (int)(sin(a) * R * 0.65), NULL);
+        LineTo(dc, cx + (int)(cos(a) * R * 1.1), cy + (int)(sin(a) * R * 1.1));
+    }
+    SelectObject(dc, ring);
+    Ellipse(dc, cx - (int)(R * 0.72), cy - (int)(R * 0.72), cx + (int)(R * 0.72) + 1, cy + (int)(R * 0.72) + 1);
+    Ellipse(dc, cx - (int)(R * 0.28), cy - (int)(R * 0.28), cx + (int)(R * 0.28) + 1, cy + (int)(R * 0.28) + 1);
+    SelectObject(dc, op); SelectObject(dc, ob); DeleteObject(tooth); DeleteObject(ring);
+}
+
 static void draw_toggle(HDC dc, int id, int x, int y, int on) {
     COLORREF c = on ? TH.cyan : TH.muted;
     RECT r = SR(x + 2, y + 2, 30, 14), k = SR(x + (on ? 18 : 4), y + 4, 12, 10), hitr = SR(x, y, 36, 18);
@@ -845,7 +861,9 @@ static void paint_main(HDC dc, int cw, int ch) {
     fillr(dc, r, TH.bgGlass); framer(dc, r, TH.border, 1);
     r = SR(20, 80, 100, 22); text_in(dc, L"ENGINE", r, fSeg8, g_panel == PANEL_ENGINE ? TH.cyan : TH.muted, DT_CENTER | DT_VCENTER); reg(ID_TAB_ENGINE, r);
     r = SR(140, 80, 100, 22); text_in(dc, L"NODES", r, fSeg8, g_panel == PANEL_NODES ? TH.cyan : TH.muted, DT_CENTER | DT_VCENTER); reg(ID_TAB_NODES, r);
-    r = SR(20, 384, 110, 28); draw_button(dc, ID_GEAR, r, L"\x2699  SETTINGS", g_panel == PANEL_SYS ? TH.orange : TH.cyan, fSeg8);
+    r = SR(20, 384, 110, 28); { COLORREF gc = g_panel == PANEL_SYS ? TH.cyan : TH.orange; RECT gr = r;
+      draw_button(dc, ID_GEAR, r, L"     SETTINGS", gc, fSeg8);
+      draw_cog(dc, gr.left + SC(20), (gr.top + gr.bottom) / 2, SC(8), gc); }
     r = SR(138, 384, 100, 28); draw_button(dc, ID_LOG, r, L"TRACES", TH.cyan, fSeg8);
 
     edit_frame_all(dc);
@@ -853,7 +871,7 @@ static void paint_main(HDC dc, int cw, int ch) {
     if (g_panel != PANEL_SYS) {                       /* saved setups */
         r = SR(20, 106, 22, 24); draw_button(dc, ID_PREV, r, L"\x25C0", TH.cyan, fSym8);
         r = SR(154, 106, 22, 24); draw_button(dc, ID_NEXT, r, L"\x25B6", TH.cyan, fSym8);
-        r = SR(180, 106, 24, 24); draw_button(dc, ID_PNEW, r, L"+", TH.cyan, fSeg9);
+        r = SR(180, 106, 24, 24); draw_button(dc, ID_PNEW, r, L"+", TH.orange, fSeg9);
         r = SR(208, 106, 24, 24);
         if (g_cfg.nprof > 1) draw_button(dc, ID_PDEL, r, L"\x2715", TH.danger, fSym8);
         else { rrect(dc, r, 5, TH.bgGlass, TH.muted, 1); text_in(dc, L"\x2715", r, fSym8, TH.muted, DT_CENTER | DT_VCENTER); }
@@ -867,11 +885,11 @@ static void paint_main(HDC dc, int cw, int ch) {
         draw_toggle(dc, ID_T_JITTER, 199, RY[3] + 2, g_cfg.jitterEnabled);
         draw_label(dc, L"RANDOM ORDER", 20, RY[4] + 3, 120);   draw_toggle(dc, ID_T_RANDOM, 199, RY[4] + 2, g_cfg.randomOrder);
         draw_label(dc, L"AUTO SCREENSHOTS", 20, RY[5] + 3, 130); draw_toggle(dc, ID_T_SHOTS, 199, RY[5] + 2, g_cfg.screenshots);
-        draw_label(dc, L"SHOT AREA", 20, RY[6] + 3, 90);
-        r = SR(140, RY[6], 98, 22); draw_button(dc, ID_SHOTAREA, r, AREAS[g_cfg.shotArea], g_cfg.screenshots ? TH.cyan : TH.muted, fSeg7);
-        draw_label(dc, L"STEALTH CAPTURE", 20, RY[7] + 3, 130);  draw_toggle(dc, ID_T_STEALTH, 199, RY[7] + 2, g_cfg.stealth);
+        draw_label(dc, L"STEALTH CAPTURE", 20, RY[6] + 3, 130);  draw_toggle(dc, ID_T_STEALTH, 199, RY[6] + 2, g_cfg.stealth);
+        draw_label(dc, L"SHOT AREA", 20, RY[7] + 3, 90);
+        r = SR(140, RY[7], 98, 22); draw_button(dc, ID_SHOTAREA, r, AREAS[g_cfg.shotArea], g_cfg.screenshots ? TH.orange : TH.muted, fSeg7);
         draw_label(dc, L"SAVE TO", 20, 348 + 3, 90);
-        r = SR(110, 348, 128, 22); draw_button(dc, ID_FOLDER, r, g_cfg.sessionDir[0] ? L"CHANGE FOLDER" : L"CHOOSE FOLDER", g_cfg.screenshots ? TH.cyan : TH.muted, fSeg7);
+        r = SR(110, 348, 128, 22); draw_button(dc, ID_FOLDER, r, g_cfg.sessionDir[0] ? L"CHANGE FOLDER" : L"CHOOSE FOLDER", g_cfg.screenshots ? TH.orange : TH.muted, fSeg7);
     } else if (g_panel == PANEL_NODES) {
         RECT list = SR(20, LIST_Y, 220, LIST_ROW * LIST_ROWS + 2);
         int rows = LIST_ROWS, vis;
@@ -891,7 +909,7 @@ static void paint_main(HDC dc, int cw, int ch) {
             r = SR(22, ry, 72, LIST_ROW); reg(ID_NSEL + idx, r);
             r = SR(96, ry + 2, 40, 16); draw_button(dc, ID_NBTN + idx, r, n->right ? L"RIGHT" : L"LEFT", TH.cyan, fSeg7);
             { wchar_t c[4]; swprintf(c, 4, L"%d", n->clicks);
-              r = SR(140, ry + 2, 22, 16); draw_button(dc, ID_NCLK + idx, r, c, TH.cyan, fSeg7); }
+              r = SR(140, ry + 2, 22, 16); draw_button(dc, ID_NCLK + idx, r, c, TH.orange, fSeg7); }
             r = SR(166, ry + 2, 16, 16); draw_button(dc, ID_NUP + idx, r, L"\x25B2", TH.cyan, fSym8);
             r = SR(184, ry + 2, 16, 16); draw_button(dc, ID_NDN + idx, r, L"\x25BC", TH.cyan, fSym8);
             r = SR(204, ry + 2, 20, 16); draw_button(dc, ID_NDEL + idx, r, L"\x2715", TH.danger, fSym8);
@@ -931,7 +949,7 @@ static void paint_main(HDC dc, int cw, int ch) {
             { RECT hr = SR(118, 241, 112, 26); reg(ID_SLIDER, hr); }
         }
         r = SR(20, 270, 130, 16); text_in(dc, L"SYSTEM HOTKEYS", r, fCon8, TH.cyan, DT_LEFT | DT_VCENTER);
-        r = SR(170, 268, 68, 20); draw_button(dc, ID_OPENLOG, r, L"OPEN LOG", TH.cyan, fSeg7);
+        r = SR(170, 268, 68, 20); draw_button(dc, ID_OPENLOG, r, L"OPEN LOG", TH.orange, fSeg7);
         for (i = 0; i < 4; i++) {
             int idx = ORD[i], y = 294 + 22 * i; wchar_t t[64]; int bound = (g_bind == idx), hot = g_hover == ID_HK0 + idx;
             if (bound) wcscpy(t, L"BINDING..."); else hk_text(&g_cfg.hk[idx], t, 64);
@@ -1594,8 +1612,8 @@ static LRESULT CALLBACK viewer_proc(HWND h, UINT m, WPARAM w, LPARAM l) {
         text_in(mem, L"\x2014", mb, fSym10, TH.cyan, DT_CENTER | DT_VCENTER);
         r = SR(5, 34, 200, rc.bottom * 96 / g_dpi - 39); fillr(mem, r, TH.bgGlass); framer(mem, r, TH.border, 1);
         r = SR(5, 38, 200, 24); text_in(mem, L"SESSIONS", r, fCon10, TH.orange, DT_CENTER | DT_VCENTER);
-        { int ok = vReport[0] != 0; rrect(mem, rb, 5, TH.bgGlass, ok ? TH.cyan : TH.muted, 2);
-          text_in(mem, L"OPEN HTML REPORT", rb, fSeg8, ok ? TH.cyan : TH.muted, DT_CENTER | DT_VCENTER);
+        { int ok = vReport[0] != 0; rrect(mem, rb, 5, TH.bgGlass, ok ? TH.orange : TH.muted, 2);
+          text_in(mem, L"OPEN HTML REPORT", rb, fSeg8, ok ? TH.orange : TH.muted, DT_CENTER | DT_VCENTER);
           ok = vNSess > 0; rrect(mem, db, 5, TH.bgGlass, ok ? TH.danger : TH.muted, 2);
           text_in(mem, L"DELETE", db, fSeg8, ok ? TH.danger : TH.muted, DT_CENTER | DT_VCENTER); }
         BitBlt(dc, 0, 0, rc.right, rc.bottom, mem, 0, 0, SRCCOPY);
