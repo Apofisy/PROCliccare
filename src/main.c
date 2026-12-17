@@ -76,7 +76,7 @@ static HBRUSH g_editBrush;
 enum {
     ID_NONE, ID_CLOSE, ID_MIN, ID_HELP, ID_COLLAPSE, ID_START, ID_PAUSE,
     ID_TAB_ENGINE, ID_TAB_NODES, ID_GEAR, ID_LOG,
-    ID_T_JITTER, ID_T_RANDOM, ID_T_SHOTS, ID_T_STEALTH, ID_SHOTAREA,
+    ID_FOLDER, ID_T_JITTER, ID_T_RANDOM, ID_T_SHOTS, ID_T_STEALTH, ID_SHOTAREA,
     ID_T_STARTWIN, ID_T_TOP, ID_T_THEME, ID_T_CORNER, ID_T_PORTABLE, ID_SLIDER, ID_OPENLOG,
     ID_RECORD, ID_ADD, ID_CLEAR, ID_PICK, ID_PREV, ID_NEXT, ID_PNEW, ID_PDEL,
     ID_HK0, ID_HK1, ID_HK2, ID_HK3,
@@ -847,6 +847,8 @@ static void paint_main(HDC dc, int cw, int ch) {
         draw_label(dc, L"SHOT AREA", 20, RY[6] + 3, 90);
         r = SR(140, RY[6], 98, 22); draw_button(dc, ID_SHOTAREA, r, AREAS[g_cfg.shotArea], g_cfg.screenshots ? TH.cyan : TH.muted, fSeg7);
         draw_label(dc, L"STEALTH CAPTURE", 20, RY[7] + 3, 130);  draw_toggle(dc, ID_T_STEALTH, 199, RY[7] + 2, g_cfg.stealth);
+        draw_label(dc, L"SAVE TO", 20, 358 + 3, 90);
+        r = SR(110, 358, 128, 22); draw_button(dc, ID_FOLDER, r, g_cfg.sessionDir[0] ? L"CHANGE FOLDER" : L"CHOOSE FOLDER", g_cfg.screenshots ? TH.cyan : TH.muted, fSeg7);
     } else if (g_panel == PANEL_NODES) {
         RECT list = SR(20, 170, 220, 114);
         int rows = 5, vis;
@@ -978,6 +980,11 @@ static void do_action(int id) {
     case ID_T_JITTER: g_cfg.jitterEnabled = !g_cfg.jitterEnabled; save_cfg(0); break;
     case ID_T_RANDOM: g_cfg.randomOrder = !g_cfg.randomOrder; save_cfg(0); break;
     case ID_T_SHOTS: g_cfg.screenshots = !g_cfg.screenshots; save_cfg(0); break;
+    case ID_FOLDER: {
+        wchar_t f[MAX_PATH];
+        wcscpy(f, g_cfg.sessionDir);
+        if (pick_folder(f)) { wcscpy(g_cfg.sessionDir, f); save_cfg(0); set_status(L"FOLDER SAVED", 1); log_write(L"screenshot folder: %ls", f); }
+        break; }
     case ID_SHOTAREA: g_cfg.shotArea = (g_cfg.shotArea + 1) % 3; save_cfg(0); break;
     case ID_T_STEALTH:
         g_cfg.stealth = !g_cfg.stealth; apply_affinity_all(); save_cfg(0);

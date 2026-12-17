@@ -1,4 +1,8 @@
-# Changelog
+﻿# Changelog
+
+## Unreleased
+
+- Settings: CHANGE FOLDER button next to SAVE TO (Engine tab) to choose where screenshots go.
 
 ## 1.0.0
 
@@ -12,3 +16,4 @@ First release of the native C version.
 - Screenshot area: whole screen (default), one monitor, or one window. Delete sessions from the explorer.
 - Tray, rebindable hotkeys, dark/light theme, transparency, compact mode, start with Windows.
 - Settings in `%APPDATA%\ProCliccare`, optional portable mode, log file. Everything autosaves.
+
