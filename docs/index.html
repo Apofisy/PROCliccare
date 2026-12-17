@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pro Cliccare: mouse click automation for Windows</title>
+<meta name="description" content="Pro Cliccare is a free, open-source click automation tool for Windows. Record targets, replay them with random delays, optional screenshots and an HTML report. 0.4 MB, no installer.">
+<meta property="og:title" content="Pro Cliccare: mouse click automation for Windows">
+<meta property="og:description" content="Tiny, fast, free and open source. Record clicks, replay them with human-like delays, keep a screenshot trail.">
+<meta property="og:image" content="https://apofisy.github.io/PROCliccare/screenshots/nodes.png">
+<meta property="og:type" content="website">
+<link rel="icon" type="image/png" href="favicon.png">
+<style>
+  :root { --cyan:#00e5ff; --orange:#ffa31a; --red:#ff3860; --bg:#05080d; --panel:#0b121b; --line:#16283a; --ink:#dfeaf5; --muted:#7f93a8; }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--ink); font-family:"Segoe UI",system-ui,sans-serif; line-height:1.55; }
+  a { color:var(--cyan); }
+  .wrap { max-width:1040px; margin:0 auto; padding:0 24px; }
+  header.hero { padding:64px 0 40px; background:radial-gradient(ellipse at 50% 0%, #0a2a3c 0%, var(--bg) 70%); text-align:center; }
+  .brand { display:flex; justify-content:center; align-items:center; gap:18px; }
+  .brand img { width:76px; height:76px; }
+  h1 { font-family:Consolas,"Cascadia Mono",monospace; font-size:52px; margin:0; letter-spacing:2px; color:var(--cyan); text-shadow:0 0 18px rgba(0,229,255,.45); }
+  .tagline { font-size:22px; font-weight:300; margin:16px auto 8px; max-width:640px; }
+  .sub { color:var(--muted); margin:0 auto 28px; max-width:600px; }
+  .btn { display:inline-block; padding:13px 26px; border-radius:8px; font-weight:600; text-decoration:none; font-size:17px; margin:4px; }
+  .btn.primary { background:var(--cyan); color:#00222a; box-shadow:0 0 22px rgba(0,229,255,.35); }
+  .btn.ghost { border:1.5px solid var(--cyan); color:var(--cyan); }
+  .small { font-size:14px; color:var(--muted); margin-top:12px; }
+  .shots { display:flex; flex-wrap:wrap; justify-content:center; gap:22px; margin-top:36px; }
+  .shots img { border:1px solid var(--line); border-radius:6px; box-shadow:0 0 30px rgba(0,229,255,.12); max-width:100%; }
+  section { padding:52px 0; }
+  section.alt { background:var(--panel); border-top:1px solid var(--line); border-bottom:1px solid var(--line); }
+  h2 { font-size:28px; margin:0 0 8px; color:var(--cyan); font-family:Consolas,monospace; }
+  .lead { color:var(--muted); margin:0 0 28px; max-width:700px; }
+  .grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(240px,1fr)); gap:16px; }
+  .card { background:var(--panel); border:1px solid var(--line); border-radius:10px; padding:18px 20px; }
+  section.alt .card { background:var(--bg); }
+  .card h3 { margin:0 0 6px; font-size:17px; color:var(--orange); }
+  .card p { margin:0; color:var(--muted); font-size:15px; }
+  ol { padding-left:22px; } li { margin-bottom:8px; }
+  kbd { background:#12202e; border:1px solid var(--line); border-radius:4px; padding:1px 6px; font-family:Consolas,monospace; font-size:.9em; }
+  .wide img { width:100%; max-width:700px; display:block; margin:0 auto; border:1px solid var(--line); border-radius:6px; }
+  details { background:var(--panel); border:1px solid var(--line); border-radius:8px; padding:12px 18px; margin-bottom:10px; }
+  summary { cursor:pointer; font-weight:600; }
+  details p { color:var(--muted); margin:8px 0 0; }
+  footer { text-align:center; color:var(--muted); font-size:14px; padding:36px 0 48px; }
+</style>
+</head>
+<body>
+<header class="hero"><div class="wrap">
+  <div class="brand"><img src="favicon.png" alt=""><h1>PRO CLICCARE</h1></div>
+  <p class="tagline">Record your clicks once. Replay them like a human would.</p>
+  <p class="sub">A tiny, free and open-source click automation tool for Windows: 0.4 MB, no installer, no Python, no account.</p>
+  <a class="btn primary" href="https://github.com/Apofisy/PROCliccare/releases/latest">Download for Windows</a>
+  <a class="btn ghost" href="https://github.com/Apofisy/PROCliccare">View on GitHub</a>
+  <p class="small">Windows 10 or 11 &middot; GPL-3.0 &middot; Windows may ask for confirmation the first time, as for any new small program.</p>
+  <div class="shots">
+    <img src="screenshots/nodes.png" alt="NODES tab" width="260" height="430">
+    <img src="screenshots/engine.png" alt="ENGINE tab" width="260" height="430">
+    <img src="screenshots/settings.png" alt="Settings panel" width="260" height="430">
+  </div>
+</div></header>
+
+<section><div class="wrap">
+  <h2>What it does</h2>
+  <p class="lead">Click the spots on screen to record them, set how long to wait, press START.</p>
+  <div class="grid">
+    <div class="card"><h3>🎯 Nodes</h3><p>Record points, then fine-tune each: left or right button, 0-2 clicks, exact X/Y, an extra wait, re-pick, reorder.</p></div>
+    <div class="card"><h3>⏱️ Human timing</h3><p>Random delay between a minimum and a maximum, pixel jitter, random order, any number of rounds or until stopped.</p></div>
+    <div class="card"><h3>💾 Saved setups</h3><p>Keep several named setups and switch with one click. Everything saves automatically.</p></div>
+    <div class="card"><h3>⏸️ Always in control</h3><p><kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>Q</kbd> stops, <kbd>P</kbd> pauses, and moving the mouse into a screen corner stops too.</p></div>
+    <div class="card"><h3>📸 Traces</h3><p>Optional screenshot of every step, whole screen, one monitor or one window, with an HTML report and a built-in explorer.</p></div>
+    <div class="card"><h3>🫥 Stealth and tray</h3><p>Hide the window from screen capture and screen sharing, or send it to the tray with a hotkey.</p></div>
+  </div>
+</div></section>
+
+<section class="alt"><div class="wrap">
+  <h2>Four steps</h2>
+  <ol>
+    <li><b>ENGINE:</b> set the delays, rounds and options.</li>
+    <li><b>NODES:</b> type how many points, press <b>RECORD</b> and click the spots (ESC cancels).</li>
+    <li>Press <b>START</b>. <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>Q</kbd> stops at any time.</li>
+    <li>With screenshots on, press <b>TRACES</b> to review what happened.</li>
+  </ol>
+  <div class="wide"><img src="screenshots/traces.png" alt="The traces explorer showing the screenshots of one run"></div>
+</div></section>
+
+<section><div class="wrap">
+  <h2>Questions</h2>
+  <details><summary>Where are my settings?</summary><p>In <code>%APPDATA%\ProCliccare</code>. Switch on PORTABLE DATA in the settings panel to keep them in a folder next to the exe instead (handy on a USB stick).</p></details>
+  <details><summary>Are the screenshots private?</summary><p>They stay on your PC in the folder you chose and can contain whatever was on screen. Delete a session from the explorer when you are done; it goes to the Recycle Bin.</p></details>
+  <details><summary>Does it work in games or protected programs?</summary><p>It sends ordinary mouse input. Some programs and games ignore it or forbid automation, so check their rules first.</p></details>
+  <details><summary>How big is it?</summary><p>About 0.4 MB, one exe. It is written in plain C with the Windows API and needs no runtime.</p></details>
+</div></section>
+
+<footer>Pro Cliccare is free software under the GPL-3.0 licence. &middot; <a href="https://github.com/Apofisy/PROCliccare">Source code</a> &middot; <a href="https://github.com/Apofisy/PROCliccare/blob/main/CHANGELOG.md">What's new</a></footer>
+</body>
+</html>
