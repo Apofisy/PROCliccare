@@ -4,7 +4,11 @@
 
 # Pro Cliccare
 
+**Click with care.**
+
 **Mouse click automation for Windows. Tiny, fast, free and open source.**
+
+<sub>*Cliccare* is Italian for "to click". Read it as "click care" and you have the idea.</sub>
 
 [**Download**](https://github.com/Apofisy/PROCliccare/releases/latest) &nbsp;·&nbsp; [Website](https://apofisy.github.io/PROCliccare/) &nbsp;·&nbsp; [What's new](CHANGELOG.md)
 
